@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+runs/
+venv*/
+.venv/
+*.pt
+*.safetensors
+*.bin
+*.ckpt
+*.npz
+.env
+*.log

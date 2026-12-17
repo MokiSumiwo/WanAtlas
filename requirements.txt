@@ -1,0 +1,7 @@
+# Python 3.10+ and a CUDA-compatible torch>=2.4 must be installed first.
+# The Wan model fields used by this package were checked against this Diffusers tag.
+diffusers==0.36.0
+accelerate>=1.0,<2
+safetensors>=0.4
+numpy>=1.24
+pillow>=10
