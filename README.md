@@ -29,6 +29,10 @@ python run_experiment.py fit --samples 3
 
 先看 `runs/fit/sample_773/truth_vs_generated.png`，每一行左边是真值，右边是生成图。对照 `control_scores.json`、`causality.json` 和 `loss.csv`。按运行手册独立开展去相机和去物理时间的消融，按收敛情况决定是否加做速度参数化对照。组合留出可在基线通过后作为扩展实验。每个实验创建新目录，重复运行请加 `--out runs/fit_02` 等新路径。
 
+### CMU Panoptic 真实场景
+
+`python -m panoptic` 提供第 `160906_band1` 序列的独立复现入口。两个实验都完整留出 `00_05`，对照组在原有四台相机之外补充 `00_26`。准备数据和离线检查使用 CPU。GPU 入口依次运行 5 步 smoke、独立训练 1,000 步，再评测相同输入、第 400/445 帧及种子 773/774/775。 [Panoptic 运行说明](docs/PANOPTIC_RUNBOOK.md)
+
 ### 如何阅读
 
 | 文件 | 先解决的问题 |
@@ -48,4 +52,4 @@ python run_experiment.py fit --samples 3
 
 ### 本版实际状态
 
-本版已按官方 Wan2.2 5B 配置静态迁移权重加载、逐图 VAE、patch 几何、输出头和测试。发布时仅核对源码、文档和归档完整性。PyTorch 检查、权重加载、VAE 实测、显存和训练收敛均待接手环境验证。脚本和建议阈值是实验起点，每项实测结论须有本地生成的证据。
+当前分支整合了此前 GPU 实验验证过的逐视图训练实现和两组留出流程。原始发布包保存在 Git 提交 `2be0a53`，历史验证与本次整合的检查范围见 [修改记录](CHANGES.md)。项目入口要求本地准备数据和 Wan2.2 权重。

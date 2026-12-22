@@ -25,14 +25,29 @@ def visibility(views, teacher, device="cpu"):
     return (past & clean_key[None, :]) | torch.eye(n, device=device, dtype=torch.bool)
 
 
-def sample_flow(x):
+def sample_flow(x, *, high_noise_mix=0.0, high_noise_generator=None, endpoint_plan=None):
     """x is [V,48,H/16,W/16]. Return [clean 0:V-1, noisy 0:V] and block times."""
     v, _, h, w = x.shape
     _, patch_h, patch_w = DIT_PATCH_SIZE
     tokens_per_view = (h // patch_h) * (w // patch_w)
     shift = 1.1 + 0.5 * math.log(tokens_per_view / 256)
     t = (torch.randn(v, device=x.device) + shift).sigmoid()
-    t = torch.where(torch.rand_like(t) < .1, torch.ones_like(t), t)
+    pure_noise = torch.rand_like(t) < .1
+    if high_noise_mix:
+        if high_noise_generator is None:
+            raise ValueError("High-noise mixing requires a separate RNG")
+        # The extra draws leave the baseline times, endpoint mask and eps RNG paired.
+        mix = torch.rand(v, device=x.device, dtype=t.dtype, generator=high_noise_generator)
+        high_t = torch.rand(v, device=x.device, dtype=t.dtype, generator=high_noise_generator)
+        t = torch.where(mix < high_noise_mix, .95 + (.999 - .95) * high_t, t)
+    if endpoint_plan is not None:
+        expected_t, planned_endpoint = endpoint_plan
+        recorded_t = torch.where(pure_noise, torch.ones_like(t), t)
+        if not torch.equal(recorded_t, expected_t):
+            raise RuntimeError("Baseline timesteps differ from the paired endpoint plan")
+        # Keep both original generators and use the original continuous draw for released slots.
+        pure_noise = planned_endpoint
+    t = torch.where(pure_noise, torch.ones_like(t), t)
     eps = torch.randn_like(x.float())
     z = torch.lerp(x.float(), eps, t[:, None, None, None])
     return torch.cat((x[:-1].float(), z)), torch.cat((t[:-1] * 0, t))
